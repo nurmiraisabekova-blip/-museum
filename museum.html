@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Ultra 3D Музей Чынгыза Айтматова</title>
+<style>
+body { margin:0; overflow:hidden; font-family:Arial; background:#000; }
+#overlay {
+  position:absolute;
+  top:0; left:0;
+  width:100%; height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:white;
+  background:rgba(0,0,0,0.7);
+  flex-direction:column;
+  z-index:10;
+  text-align:center;
+}
+button {
+  padding:12px 18px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+  margin-top:10px;
+}
+#info {
+  position:absolute;
+  bottom:10px;
+  left:10px;
+  color:white;
+  background:rgba(0,0,0,0.6);
+  padding:10px;
+  border-radius:8px;
+  max-width:320px;
+}
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <h1>🏛 3D Музей Чынгыза Айтматова</h1>
+  <p>Нажми кнопку и войди в музей</p>
+  <button onclick="start()">Войти</button>
+</div>
+
+<div id="info">Используй WASD + мышь для движения</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.157.0/examples/js/controls/PointerLockControls.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111111);
+
+let camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
+
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let controls;
+let moveForward=false, moveBack=false, moveLeft=false, moveRight=false;
+let velocity = new THREE.Vector3();
+let direction = new THREE.Vector3();
+
+let light = new THREE.HemisphereLight(0xffffff,0x444444,1);
+scene.add(light);
+
+function createRoom(x,color,text){
+  let g = new THREE.Group();
+  let mat = new THREE.MeshStandardMaterial({color});
+
+  let floor = new THREE.Mesh(new THREE.PlaneGeometry(20,20), mat);
+  floor.rotation.x = -Math.PI/2;
+  g.add(floor);
+
+  let wallMat = new THREE.MeshStandardMaterial({color:0xffffff});
+
+  let w1 = new THREE.Mesh(new THREE.BoxGeometry(20,5,0.5), wallMat);
+  w1.position.set(0,2.5,-10);
+  g.add(w1);
+
+  let w2 = new THREE.Mesh(new THREE.BoxGeometry(20,5,0.5), wallMat);
+  w2.position.set(0,2.5,10);
+  g.add(w2);
+
+  let w3 = new THREE.Mesh(new THREE.BoxGeometry(0.5,5,20), wallMat);
+  w3.position.set(-10,2.5,0);
+  g.add(w3);
+
+  let w4 = new THREE.Mesh(new THREE.BoxGeometry(0.5,5,20), wallMat);
+  w4.position.set(10,2.5,0);
+  g.add(w4);
+
+  // picture (Айтматов)
+  let tex = new THREE.TextureLoader().load('https://upload.wikimedia.org/wikipedia/commons/6/6d/Chingiz_Aitmatov_2003.jpg');
+  let pic = new THREE.Mesh(
+    new THREE.PlaneGeometry(4,3),
+    new THREE.MeshBasicMaterial({map:tex})
+  );
+  pic.position.set(0,2.5,-9.5);
+  g.add(pic);
+
+  g.position.x = x;
+  g.userData.text = text;
+
+  scene.add(g);
+  return g;
+}
+
+let rooms = [
+  createRoom(0,0x445566,"Зал 1: Жизнь Айтматова"),
+  createRoom(25,0x334455,"Зал 2: Произведения"),
+  createRoom(50,0x553344,"Зал 3: История"),
+  createRoom(75,0x444444,"Зал 4: Галерея")
+];
+
+function start(){
+  document.getElementById('overlay').style.display='none';
+
+  controls = new THREE.PointerLockControls(camera, document.body);
+  scene.add(controls.getObject());
+
+  document.addEventListener('click',()=>controls.lock());
+
+  controls.addEventListener('lock',()=>{});
+
+  controls.addEventListener('unlock',()=>{});
+}
+
+let keys={};
+
+document.addEventListener('keydown',(e)=>keys[e.code]=true);
+document.addEventListener('keyup',(e)=>keys[e.code]=false);
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  if(controls){
+    velocity.set(0,0,0);
+    if(keys['KeyW']) controls.moveForward(0.15);
+    if(keys['KeyS']) controls.moveForward(-0.15);
+    if(keys['KeyA']) controls.moveRight(-0.15);
+    if(keys['KeyD']) controls.moveRight(0.15);
+  }
+
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+
+</body>
+</html>
